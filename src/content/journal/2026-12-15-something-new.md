@@ -1,7 +1,7 @@
 ---
 title: "Something new"
 date: 2026-12-15
-audio: "/audio/I%E2%80%99D%20RATHER%20BE%20WITH%20YOU.wav"
+audio: "/audio/i%27d%20rather%20be%20with%20you.mp3"
 ---
 
 Been experimenting with new sounds lately. Here's something we've been working on.
