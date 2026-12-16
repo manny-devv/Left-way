@@ -1,16 +1,485 @@
 ---
+import { getCollection, render } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+
+const entries = await getCollection("journal");
+const sortedEntries = entries.toSorted((a, b) => {
+  const dateOrder = b.data.date.getTime() - a.data.date.getTime();
+  return dateOrder || b.data.title.localeCompare(a.data.title);
+});
+const renderedEntries = await Promise.all(
+  sortedEntries.map(async (entry) => ({
+    entry,
+    Content: (await render(entry)).Content,
+  })),
+);
+
+function formatDate(date: Date) {
+  return date
+    .toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+    .toUpperCase();
+}
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout title="Journal">
+  <section class="journal-app" aria-labelledby="page-title">
+    <div class="panel-heading">
+      <div class="heading-copy">
+        <span class="heading-icon" aria-hidden="true">J</span>
+        <div>
+          <h1 id="page-title">JOURNAL / ALL ENTRIES</h1>
+          <p>LEFT WAY FIELD NOTES &amp; AUDIO</p>
+        </div>
+      </div>
+      <div class="entry-counter">
+        <span class="counter-lamp" aria-hidden="true"></span>
+        {String(entries.length).padStart(2, "0")} FILES
+      </div>
+    </div>
+
+    <div class="journal-toolbar">
+      <span>PATH: \LEFT WAY\JOURNAL\</span>
+      <span class="lcd-order">ORDER: DATE / NEWEST FIRST</span>
+    </div>
+
+    <div class="entry-list">
+      {
+        renderedEntries.map(({ entry, Content }, index) => (
+          <article class="entry-window">
+            <header class="entry-titlebar">
+              <span class="entry-file-icon" aria-hidden="true">TXT</span>
+              <h2>{entry.data.title}</h2>
+              <span class="entry-number">ENTRY {String(index + 1).padStart(3, "0")}</span>
+            </header>
+
+            <div class="entry-window-body">
+              <div class="entry-meta">
+                <span>JOURNAL DOCUMENT</span>
+                <time datetime={entry.data.date.toISOString().slice(0, 10)}>
+                  {formatDate(entry.data.date)}
+                </time>
+              </div>
+              <div class="entry-copy"><Content /></div>
+
+              {entry.data.audio && (
+                <section class="audio-window" aria-label={`Audio player for ${entry.data.title}`}>
+                  <div class="audio-titlebar">
+                    <span class="audio-app-icon" aria-hidden="true">LW</span>
+                    <strong>LEFT WAY SOUNDSTAGE</strong>
+                    <span class="audio-format">
+                      {entry.data.audio.split(".").pop()?.split(/[?#]/)[0]?.toUpperCase()} FILE
+                    </span>
+                  </div>
+                  <div class="audio-display">
+                    <span class="display-led" aria-hidden="true">▶</span>
+                    <div class="display-track">
+                      <span>TRACK SELECTED</span>
+                      <strong>{entry.data.title}</strong>
+                    </div>
+                    <span class="equalizer" aria-hidden="true">
+                      <i></i><i></i><i></i><i></i><i></i>
+                    </span>
+                  </div>
+                  <audio
+                    controls
+                    preload="none"
+                    src={entry.data.audio}
+                    aria-label={`Play audio for ${entry.data.title}`}
+                  >
+                    Your browser does not support audio playback.
+                  </audio>
+                  <div class="audio-status">
+                    <span>LOCAL AUDIO FILE</span>
+                    <span>LEFT WAY MEDIA DESK</span>
+                  </div>
+                </section>
+              )}
+            </div>
+          </article>
+        ))
+      }
+
+      {entries.length === 0 && <p class="empty-state">NO JOURNAL FILES FOUND.</p>}
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .journal-app {
+    border: 1px solid #6b7177;
+    background: #d0d2d4;
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #9a9da0;
+  }
+
+  .panel-heading {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 9px;
+    border-bottom: 1px solid #858a90;
+    background: linear-gradient(#dedfe0, #bfc1c3);
+    box-shadow: inset 0 1px #fff;
+  }
+
+  .heading-copy {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .heading-icon {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    place-items: center;
+    border: 1px solid #5d6570;
+    background: linear-gradient(135deg, #fff 0 35%, #b9d4f1 36% 60%, #638ab5 61%);
+    color: #0e326a;
+    font-family: "Courier New", monospace;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: inset 1px 1px #fff;
+  }
+
+  .panel-heading h1 {
+    margin: 0;
+    color: #182437;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .panel-heading p {
+    margin: 3px 0 0;
+    color: #58606a;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    letter-spacing: 0.035em;
+  }
+
+  .entry-counter {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 7px;
+    border: 1px solid;
+    border-color: #777b80 #fff #fff #777b80;
+    background: #b7b9bb;
+    color: #21262c;
+    font-family: "Courier New", monospace;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .counter-lamp {
+    width: 7px;
+    height: 7px;
+    border: 1px solid #276731;
+    background: #6bea58;
+    box-shadow: 0 0 3px #4dde50;
+  }
+
+  .journal-toolbar {
+    display: flex;
+    min-height: 26px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #5e6369;
+    background: #aeb1b4;
+    color: #323840;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .lcd-order {
+    padding: 3px 5px;
+    background: #080b0c;
+    color: var(--lcd);
+    letter-spacing: 0.045em;
+    text-shadow: 0 0 4px #4eff4f;
+  }
+
+  .entry-list {
+    padding: 8px;
+    background: linear-gradient(#b8bbbe, #c9cbcd);
+  }
+
+  .entry-window {
+    margin-bottom: 8px;
+    border: 1px solid #686d73;
+    background: #d1d3d5;
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #95999e, 1px 1px #f4f4f4;
+  }
+
+  .entry-window:last-child {
+    margin-bottom: 0;
+  }
+
+  .entry-titlebar {
+    display: flex;
+    min-height: 27px;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 6px;
+    background: linear-gradient(90deg, #12336c, #2b5b9e 58%, #1a3e79);
+    color: #fff;
+    text-shadow: 1px 1px #122c55;
+  }
+
+  .entry-file-icon {
+    display: grid;
+    width: 23px;
+    height: 17px;
+    flex: 0 0 23px;
+    place-items: center;
+    border: 1px solid #bbcce0;
+    background: linear-gradient(#f7f7f7, #bfcbd8);
+    color: #243b5d;
+    font-family: "Courier New", monospace;
+    font-size: 8px;
+    font-weight: 700;
+    text-shadow: none;
+  }
+
+  .entry-titlebar h2 {
+    overflow: hidden;
+    flex: 1;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .entry-number {
+    flex: 0 0 auto;
+    color: #dce8f8;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+  }
+
+  .entry-window-body {
+    padding: 8px 9px 9px;
+  }
+
+  .entry-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #aeb1b4;
+    color: #555d66;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .entry-copy {
+    padding: 8px 2px 3px;
+    color: #20252b;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .entry-copy :global(p) {
+    margin: 0 0 6px;
+  }
+
+  .entry-copy :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .audio-window {
+    max-width: 620px;
+    margin-top: 9px;
+    padding: 3px;
+    border: 1px solid #fff;
+    outline: 1px solid #71767c;
+    background: #bfc1c3;
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #777c82;
+  }
+
+  .audio-titlebar {
+    display: flex;
+    min-height: 23px;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 5px;
+    background: linear-gradient(90deg, #102653, #254a82);
+    color: #fff;
+    font-size: 9px;
+    letter-spacing: 0.03em;
+  }
+
+  .audio-app-icon {
+    display: grid;
+    width: 16px;
+    height: 16px;
+    place-items: center;
+    border: 1px solid #dceaff;
+    background: linear-gradient(#3e6ba2, #0d2852);
+    font-family: "Courier New", monospace;
+    font-size: 7px;
+    font-weight: 700;
+  }
+
+  .audio-format {
+    margin-left: auto;
+    color: #cfddf1;
+    font-family: "Courier New", monospace;
+    font-size: 8px;
+  }
+
+  .audio-display {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3px;
+    padding: 4px 7px;
+    border: 2px inset #64696f;
+    background: #080b0c;
+    color: var(--lcd);
+    font-family: "Courier New", monospace;
+    text-shadow: 0 0 4px #4cff50;
+  }
+
+  .display-led {
+    color: #8bff65;
+    font-size: 11px;
+  }
+
+  .display-track {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .display-track > span {
+    color: var(--lcd-dim);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .display-track strong {
+    overflow: hidden;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .equalizer {
+    display: flex;
+    height: 20px;
+    align-items: end;
+    gap: 2px;
+  }
+
+  .equalizer i {
+    width: 3px;
+    height: 9px;
+    background: #63ef58;
+    box-shadow: 0 0 3px #55e64e;
+  }
+
+  .equalizer i:nth-child(2),
+  .equalizer i:nth-child(4) {
+    height: 15px;
+  }
+
+  .equalizer i:nth-child(3) {
+    height: 12px;
+  }
+
+  .audio-window audio {
+    display: block;
+    width: 100%;
+    height: 34px;
+    margin-top: 3px;
+    color-scheme: light;
+  }
+
+  .audio-window audio::-webkit-media-controls-panel {
+    background: linear-gradient(#e5e6e7, #b8bbbe);
+  }
+
+  .audio-status {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 5px 1px;
+    color: #50575f;
+    font-family: "Courier New", monospace;
+    font-size: 8px;
+    font-weight: 700;
+  }
+
+  .empty-state {
+    margin: 0;
+    padding: 12px;
+    border: 1px inset #a4a7aa;
+    background: #d8d9da;
+    color: #555c64;
+    font-family: "Courier New", monospace;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  @media (max-width: 560px) {
+    .panel-heading {
+      align-items: flex-start;
+      padding: 6px;
+    }
+
+    .panel-heading h1 {
+      font-size: 12px;
+    }
+
+    .panel-heading p {
+      font-size: 8px;
+    }
+
+    .entry-counter {
+      gap: 4px;
+      padding: 4px;
+      font-size: 9px;
+    }
+
+    .journal-toolbar {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .entry-list {
+      padding: 6px;
+    }
+
+    .entry-window-body {
+      padding: 7px;
+    }
+
+    .entry-number {
+      font-size: 8px;
+    }
+
+    .audio-status {
+      font-size: 7px;
+    }
+  }
+</style>

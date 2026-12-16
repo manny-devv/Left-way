@@ -1,0 +1,464 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+
+const videos = await getCollection("videos");
+const sortedVideos = videos.toSorted((a, b) => {
+  const dateOrder = b.data.date.getTime() - a.data.date.getTime();
+  return dateOrder || b.data.title.localeCompare(a.data.title);
+});
+
+function getYouTubeEmbedUrl(url: string) {
+  const parsedUrl = new URL(url);
+  const path = parsedUrl.pathname.split("/").filter(Boolean);
+  const videoId =
+    parsedUrl.hostname.endsWith("youtu.be")
+      ? path[0]
+      : parsedUrl.searchParams.get("v") ??
+        (["embed", "shorts", "live"].includes(path[0] ?? "") ? path[1] : undefined);
+
+  return videoId && /^[\w-]{11}$/.test(videoId)
+    ? `https://www.youtube-nocookie.com/embed/${videoId}`
+    : undefined;
+}
+
+function formatDate(date: Date) {
+  return date
+    .toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+    .toUpperCase();
+}
+---
+
+<Layout title="Video Archive">
+  <section class="video-browser" aria-labelledby="page-title">
+    <div class="browser-heading">
+      <div class="browser-heading-copy">
+        <span class="browser-icon" aria-hidden="true">VID</span>
+        <div>
+          <h1 id="page-title">VIDEO LIBRARY</h1>
+          <p>LEFT WAY MULTIMEDIA FILE BROWSER</p>
+        </div>
+      </div>
+      <div class="video-counter">
+        <span class="counter-lamp" aria-hidden="true"></span>
+        {String(videos.length).padStart(2, "0")} VIDEOS
+      </div>
+    </div>
+
+    <div class="browser-toolbar">
+      <span>LOCATION: \LEFT WAY\VIDEOS\</span>
+      <span class="browser-mode">TYPE: VIDEO FILES</span>
+    </div>
+
+    <div class="file-browser">
+      <div class="column-heading" aria-hidden="true">
+        <span></span>
+        <span>NAME</span>
+        <span>DATE ADDED</span>
+        <span>#</span>
+      </div>
+
+      {
+        sortedVideos.length === 0 ? (
+          <div class="empty-folder">
+            <span class="empty-folder-icon" aria-hidden="true">VID</span>
+            <p>THIS FOLDER IS EMPTY.</p>
+            <span>Add a video entry to <code>src/content/videos/</code>.</span>
+          </div>
+        ) : (
+          sortedVideos.map((video, index) => (
+            <article class="video-file">
+              <div class="file-row">
+                <span class="file-icon" aria-hidden="true">MOV</span>
+                <div class="file-details">
+                  <h2>{video.data.title}</h2>
+                  <p>{video.data.description || (video.data.youtubeUrl ? "YOUTUBE STREAM" : "LOCAL VIDEO FILE")}</p>
+                </div>
+                <time datetime={video.data.date.toISOString().slice(0, 10)}>
+                  {formatDate(video.data.date)}
+                </time>
+                <span class="file-index">#{String(index + 1).padStart(2, "0")}</span>
+              </div>
+              <div class="video-preview">
+                {video.data.youtubeUrl ? (
+                  getYouTubeEmbedUrl(video.data.youtubeUrl) ? (
+                    <iframe
+                      class="video-player"
+                      src={getYouTubeEmbedUrl(video.data.youtubeUrl)}
+                      title={video.data.title}
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      referrerpolicy="strict-origin-when-cross-origin"
+                      allowfullscreen
+                    />
+                  ) : (
+                    <a href={video.data.youtubeUrl} target="_blank" rel="noreferrer">
+                      OPEN {video.data.title} ON YOUTUBE
+                    </a>
+                  )
+                ) : (
+                  <video
+                    class="video-player"
+                    controls
+                    preload="metadata"
+                    src={video.data.videoFile}
+                    aria-label={video.data.title}
+                  >
+                    Your browser does not support video playback.
+                  </video>
+                )}
+              </div>
+            </article>
+          ))
+        )
+      }
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .video-browser {
+    border: 1px solid #6b7177;
+    background: #d0d2d4;
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #9a9da0;
+  }
+
+  .browser-heading {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 9px;
+    border-bottom: 1px solid #858a90;
+    background: linear-gradient(#dedfe0, #bfc1c3);
+    box-shadow: inset 0 1px #fff;
+  }
+
+  .browser-heading-copy {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .browser-icon {
+    display: grid;
+    width: 30px;
+    height: 28px;
+    flex: 0 0 30px;
+    place-items: center;
+    border: 1px solid #5d6570;
+    background: linear-gradient(#eef4fb 0 40%, #a9bfd8 41% 57%, #567ba3 58%);
+    color: #173a68;
+    font-family: "Courier New", monospace;
+    font-size: 8px;
+    font-weight: 700;
+    box-shadow: inset 1px 1px #fff;
+  }
+
+  .browser-heading h1 {
+    margin: 0;
+    color: #182437;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .browser-heading p {
+    margin: 3px 0 0;
+    color: #58606a;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    letter-spacing: 0.035em;
+  }
+
+  .video-counter {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 7px;
+    border: 1px solid;
+    border-color: #777b80 #fff #fff #777b80;
+    background: #b7b9bb;
+    color: #21262c;
+    font-family: "Courier New", monospace;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .counter-lamp {
+    width: 7px;
+    height: 7px;
+    border: 1px solid #276731;
+    background: #6bea58;
+    box-shadow: 0 0 3px #4dde50;
+  }
+
+  .browser-toolbar {
+    display: flex;
+    min-height: 28px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #777c82;
+    background: #b1b4b7;
+    color: #343a42;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .browser-mode {
+    color: #314d70;
+    font-size: 9px;
+  }
+
+  .file-browser {
+    min-height: 180px;
+    padding: 7px;
+    background: linear-gradient(#c2c4c6, #b4b7ba);
+  }
+
+  .column-heading {
+    display: grid;
+    grid-template-columns: 31px minmax(0, 1fr) 145px 42px;
+    gap: 8px;
+    padding: 5px 7px;
+    border: 1px solid #fff;
+    border-bottom-color: #777c82;
+    background: linear-gradient(#e2e3e4, #c4c6c8);
+    color: #434a52;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .column-heading span:last-child {
+    text-align: right;
+  }
+
+  .video-file {
+    margin-top: 7px;
+    padding: 3px;
+    border: 1px solid #73787e;
+    background: #c8cacc;
+    box-shadow: inset 1px 1px #fff, inset -1px -1px #9b9ea1;
+  }
+
+  .file-row {
+    display: grid;
+    min-height: 45px;
+    grid-template-columns: 31px minmax(0, 1fr) 145px 42px;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 7px;
+    border: 1px solid #fff;
+    border-bottom-color: #8c9095;
+    background: linear-gradient(#dedfe0, #c1c3c5);
+  }
+
+  .file-icon {
+    display: grid;
+    width: 28px;
+    height: 25px;
+    place-items: center;
+    border: 1px solid #59616b;
+    background: linear-gradient(135deg, #f8f8f8 0 36%, #b8d2ef 37% 62%, #668bb4 63%);
+    color: #123766;
+    font-family: "Courier New", monospace;
+    font-size: 7px;
+    font-weight: 700;
+    box-shadow: inset 1px 1px #fff;
+  }
+
+  .file-details {
+    min-width: 0;
+  }
+
+  .file-details h2 {
+    overflow: hidden;
+    margin: 0 0 3px;
+    color: #17243a;
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-details p {
+    overflow: hidden;
+    margin: 0;
+    color: #5b6168;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-row time,
+  .file-index {
+    color: #50575f;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .file-index {
+    text-align: right;
+  }
+
+  .video-preview {
+    padding: 8px;
+    border: 1px inset #999da1;
+    background: #a7aaad;
+  }
+
+  .video-player {
+    display: block;
+    width: min(100%, 760px);
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+    border: 2px inset #535961;
+    background: #080b0c;
+  }
+
+  .video-preview > a {
+    display: block;
+    width: fit-content;
+    margin: 8px auto;
+    padding: 7px 10px;
+    border: 1px solid;
+    border-color: #fff #63686d #63686d #fff;
+    background: linear-gradient(#e3e4e5, #bfc1c3);
+    color: #183d75;
+    font-family: "Courier New", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .video-preview > a:hover {
+    background: linear-gradient(#f0f1f1, #ccced0);
+    text-decoration: underline;
+  }
+
+  .empty-folder {
+    display: flex;
+    min-height: 145px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 7px;
+    border: 1px inset #a4a7aa;
+    background: #d1d3d5;
+    color: #555d66;
+    font-family: "Courier New", monospace;
+    text-align: center;
+  }
+
+  .empty-folder-icon {
+    display: grid;
+    width: 42px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid #6a737d;
+    background: linear-gradient(#eff3f8 0 30%, #b9cee4 31% 50%, #7899bd 51%);
+    color: #183c6a;
+    font-size: 9px;
+    font-weight: 700;
+    box-shadow: inset 1px 1px #fff;
+  }
+
+  .empty-folder p {
+    margin: 3px 0 0;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .empty-folder code {
+    color: #1b3d6c;
+  }
+
+  @media (max-width: 560px) {
+    .browser-heading {
+      align-items: flex-start;
+      padding: 6px;
+    }
+
+    .browser-heading h1 {
+      font-size: 12px;
+    }
+
+    .browser-heading p {
+      font-size: 8px;
+    }
+
+    .video-counter {
+      gap: 4px;
+      padding: 4px;
+      font-size: 9px;
+    }
+
+    .browser-toolbar {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .file-browser {
+      padding: 5px;
+    }
+
+    .column-heading {
+      grid-template-columns: 29px minmax(0, 1fr) 84px 30px;
+    }
+
+    .column-heading span:last-child {
+      text-align: left;
+    }
+
+    .column-heading span:last-child::after {
+      content: "";
+    }
+
+    .file-row {
+      grid-template-columns: 29px minmax(0, 1fr) 36px;
+      gap: 6px;
+      padding-inline: 5px;
+    }
+
+    .file-row time {
+      grid-column: 2;
+      grid-row: 2;
+      font-size: 8px;
+    }
+
+    .file-icon {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+
+    .file-details {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .file-index {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+    }
+
+    .video-preview {
+      padding: 4px;
+    }
+  }
+</style>

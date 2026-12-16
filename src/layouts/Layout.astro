@@ -1,0 +1,349 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = "LEFT WAY" } = Astro.props;
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="LEFT WAY multimedia journal and video archive."
+    />
+    <meta name="theme-color" content="#183c79" />
+    <title>{title} - LEFT WAY :: MEDIA DESK</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+  </head>
+  <body>
+    <div class="desktop">
+      <div class="site-shell">
+        <header class="window-titlebar">
+          <a class="app-brand" href="/" aria-label="LEFT WAY media desk home">
+            <span class="app-icon" aria-hidden="true">LW</span>
+            <span>LEFT WAY :: MULTIMEDIA JOURNAL</span>
+          </a>
+          <span class="window-version">VERSION 2.002</span>
+        </header>
+
+        <div class="toolbar">
+          <span class="toolbar-label">MEDIA DESK</span>
+          <nav aria-label="Main navigation">
+            <a class="nav-link" href="/" aria-current={currentPath === "/" ? "page" : undefined}>
+              <span class="nav-icon journal-icon" aria-hidden="true">J</span>
+              JOURNAL
+            </a>
+            <a
+              class="nav-link"
+              href="/archive"
+              aria-current={currentPath === "/archive" ? "page" : undefined}
+            >
+              <span class="nav-icon video-icon" aria-hidden="true">▶</span>
+              VIDEO ARCHIVE
+            </a>
+          </nav>
+          <span class="toolbar-system">LOCAL LIBRARY</span>
+        </div>
+
+        <main class="application-content">
+          <slot />
+        </main>
+
+        <footer class="app-statusbar">
+          <span class="status-ready"><span class="ready-lamp"></span> READY</span>
+          <span class="status-path">LEFT WAY MEDIA DESK <span aria-hidden="true">/</span> 2002</span>
+        </footer>
+      </div>
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    font-family: Tahoma, "MS Sans Serif", Arial, sans-serif;
+    color: #14191f;
+    background: #858b92;
+    font-size: 12px;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    --desk: #858b92;
+    --silver: #c4c6c8;
+    --silver-light: #e5e6e7;
+    --silver-dark: #686d73;
+    --ink: #14191f;
+    --muted: #4b535d;
+    --navy: #143772;
+    --blue: #2f65aa;
+    --lcd: #7aff68;
+    --lcd-dim: #4ba548;
+    --black: #080b0c;
+    --bevel-light: #fff;
+    --bevel-mid: #a4a7aa;
+    --bevel-dark: #555b61;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  .desktop {
+    min-height: 100vh;
+    padding: 18px 12px;
+    background-color: var(--desk);
+    background-image:
+      radial-gradient(#ffffff18 1px, transparent 1px),
+      linear-gradient(135deg, #ffffff08, transparent 45%, #0000000c);
+    background-size: 4px 4px, auto;
+  }
+
+  .site-shell {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 1120px);
+    min-height: calc(100vh - 36px);
+    margin: 0 auto;
+    padding: 5px;
+    border: 1px solid #f7f7f7;
+    background: var(--silver);
+    box-shadow:
+      inset 1px 1px #fff,
+      inset -2px -2px #70757a,
+      0 8px 22px #0005;
+  }
+
+  .window-titlebar {
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 8px;
+    border: 1px solid #5b7eae;
+    background: linear-gradient(90deg, #0d2b63, #2859a0 62%, #183b78);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.035em;
+    text-shadow: 1px 1px #102348;
+  }
+
+  .app-brand {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+  }
+
+  .app-brand > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-icon {
+    display: grid;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    place-items: center;
+    border: 1px solid #fff;
+    background:
+      linear-gradient(90deg, transparent 45%, #7ed2ff 45% 58%, transparent 58%),
+      linear-gradient(#1a5bba, #062251);
+    color: #fff;
+    font-family: "Courier New", monospace;
+    font-size: 8px;
+    font-weight: 700;
+    box-shadow: inset 1px 1px #ffffff90;
+  }
+
+  .window-version {
+    flex: 0 0 auto;
+    color: #d8e6ff;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 400;
+  }
+
+  .toolbar {
+    display: flex;
+    min-height: 41px;
+    align-items: center;
+    gap: 9px;
+    padding: 5px 7px;
+    border: 1px solid #f1f1f1;
+    border-top: 0;
+    border-bottom-color: #7b8085;
+    background: linear-gradient(#d6d7d9, #b9bbbd);
+  }
+
+  .toolbar-label,
+  .toolbar-system {
+    color: #50565d;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+
+  .toolbar nav {
+    display: flex;
+    flex: 1;
+    gap: 5px;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    min-height: 27px;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid;
+    border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+    background: linear-gradient(#e1e2e3, #bfc1c3);
+    color: #17202b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    text-decoration: none;
+    box-shadow: inset 1px 1px #fff8, inset -1px -1px #85898e;
+  }
+
+  .nav-link:hover {
+    background: linear-gradient(#eff0f0, #c8cacc);
+  }
+
+  .nav-link:active,
+  .nav-link[aria-current="page"] {
+    border-color: #73777b var(--bevel-light) var(--bevel-light) #73777b;
+    background: linear-gradient(#aeb1b4, #c7c9cb);
+    box-shadow: inset 1px 1px #777b80;
+  }
+
+  .nav-icon {
+    display: inline-grid;
+    width: 15px;
+    height: 15px;
+    place-items: center;
+    border: 1px solid #676d74;
+    background: linear-gradient(#fff, #b1b5b9);
+    color: #123b77;
+    font-family: "Courier New", monospace;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .video-icon {
+    color: #a12621;
+    font-family: Arial, sans-serif;
+    font-size: 8px;
+  }
+
+  .application-content {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #858a8f;
+    border-top: 0;
+    background: #b6b9bc;
+  }
+
+  .app-statusbar {
+    display: flex;
+    min-height: 24px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 5px;
+    padding: 3px 7px;
+    border: 1px solid;
+    border-color: #73787e #fff #fff #73787e;
+    background: linear-gradient(#d5d6d8, #c1c3c5);
+    color: #424951;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.035em;
+  }
+
+  .status-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ready-lamp {
+    width: 7px;
+    height: 7px;
+    border: 1px solid #315d31;
+    background: #49e15a;
+    box-shadow: 0 0 3px #30d54c;
+  }
+
+  .status-path {
+    color: #60666d;
+  }
+
+  @media (max-width: 560px) {
+    .desktop {
+      padding: 5px;
+    }
+
+    .site-shell {
+      min-height: calc(100vh - 10px);
+      padding: 3px;
+    }
+
+    .window-titlebar {
+      min-height: 31px;
+      padding-inline: 5px;
+      font-size: 10px;
+    }
+
+    .window-version,
+    .toolbar-label,
+    .toolbar-system {
+      display: none;
+    }
+
+    .toolbar {
+      padding-inline: 5px;
+    }
+
+    .toolbar nav {
+      width: 100%;
+    }
+
+    .nav-link {
+      flex: 1;
+      justify-content: center;
+      padding-inline: 5px;
+    }
+
+    .application-content {
+      padding: 7px;
+    }
+
+    .app-statusbar {
+      font-size: 8px;
+    }
+  }
+</style>
