@@ -3,6 +3,9 @@ dist/
 # generated types
 .astro/
 
+# Keep the full-size source upload local; publish the optimized copy instead.
+src/content/videos/happy.holidays.mp4
+
 # dependencies
 node_modules/
 
