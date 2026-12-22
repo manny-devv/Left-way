@@ -19,15 +19,13 @@ const currentPath = Astro.url.pathname;
     <meta name="theme-color" content="#183c79" />
     <title>{title} - LEFT WAY :: MEDIA DESK</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
   </head>
   <body>
     <div class="desktop">
       <div class="site-shell">
         <header class="window-titlebar">
           <a class="app-brand" href="/" aria-label="LEFT WAY media desk home">
-            <span class="app-icon" aria-hidden="true">LW</span>
-            <span>LEFT WAY :: MULTIMEDIA JOURNAL</span>
+            <img class="app-logo" src="/leftway.JPG" alt="" />
           </a>
           <span class="window-version">VERSION 2.002</span>
         </header>
@@ -152,27 +150,15 @@ const currentPath = Astro.url.pathname;
     text-decoration: none;
   }
 
-  .app-brand > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .app-icon {
-    display: grid;
-    width: 20px;
-    height: 20px;
-    flex: 0 0 20px;
-    place-items: center;
-    border: 1px solid #fff;
-    background:
-      linear-gradient(90deg, transparent 45%, #7ed2ff 45% 58%, transparent 58%),
-      linear-gradient(#1a5bba, #062251);
-    color: #fff;
-    font-family: "Courier New", monospace;
-    font-size: 8px;
-    font-weight: 700;
-    box-shadow: inset 1px 1px #ffffff90;
+  .app-logo {
+    display: block;
+    width: 110px;
+    height: 30px;
+    flex: 0 0 110px;
+    object-fit: cover;
+    object-position: center 57%;
+    mix-blend-mode: screen;
+    transform: translateY(6px);
   }
 
   .window-version {
