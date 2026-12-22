@@ -67,7 +67,12 @@ function formatDate(date: Date) {
               <div class="entry-copy"><Content /></div>
 
               {entry.data.audio && (
-                <section class="audio-window" aria-label={`Audio player for ${entry.data.title}`}>
+                <section
+                  class="audio-window"
+                  aria-label={`Audio player for ${entry.data.title}`}
+                  data-audio-player
+                  data-audio-title={entry.data.title}
+                >
                   <div class="audio-titlebar">
                     <span class="audio-app-icon" aria-hidden="true">LW</span>
                     <strong>LEFT WAY SOUNDSTAGE</strong>
@@ -76,7 +81,7 @@ function formatDate(date: Date) {
                     </span>
                   </div>
                   <div class="audio-display">
-                    <span class="display-led" aria-hidden="true">▶</span>
+                    <span class="display-led" data-audio-indicator aria-hidden="true">▶</span>
                     <div class="display-track">
                       <span>TRACK SELECTED</span>
                       <strong>{entry.data.title}</strong>
@@ -86,15 +91,75 @@ function formatDate(date: Date) {
                     </span>
                   </div>
                   <audio
+                    class="audio-source"
                     controls
-                    preload="none"
+                    controlsList="nodownload"
+                    preload="metadata"
                     src={entry.data.audio}
                     aria-label={`Play audio for ${entry.data.title}`}
                   >
                     Your browser does not support audio playback.
                   </audio>
+                  <div
+                    class="audio-controls"
+                    role="group"
+                    aria-label={`Audio controls for ${entry.data.title}`}
+                  >
+                    <button
+                      class="audio-button audio-play"
+                      type="button"
+                      data-audio-play
+                      aria-label={`Play ${entry.data.title}`}
+                    >
+                      <span data-audio-play-icon aria-hidden="true">▶</span>
+                    </button>
+                    <button
+                      class="audio-button"
+                      type="button"
+                      data-audio-skip="-15"
+                      aria-label={`Skip back 15 seconds in ${entry.data.title}`}
+                    >
+                      -15
+                    </button>
+                    <div class="audio-seek-group">
+                      <span class="audio-time" data-audio-current>0:00</span>
+                      <input
+                        class="audio-seek"
+                        type="range"
+                        min="0"
+                        max="0"
+                        value="0"
+                        step="0.1"
+                        data-audio-seek
+                        aria-label={`Seek ${entry.data.title}`}
+                        disabled
+                      />
+                      <span class="audio-time" data-audio-duration>0:00</span>
+                    </div>
+                    <button
+                      class="audio-button"
+                      type="button"
+                      data-audio-skip="15"
+                      aria-label={`Skip forward 15 seconds in ${entry.data.title}`}
+                    >
+                      +15
+                    </button>
+                    <label class="audio-volume-control">
+                      <span aria-hidden="true">VOL</span>
+                      <input
+                        class="audio-volume"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value="1"
+                        data-audio-volume
+                        aria-label={`Volume for ${entry.data.title}`}
+                      />
+                    </label>
+                  </div>
                   <div class="audio-status">
-                    <span>LOCAL AUDIO FILE</span>
+                    <span data-audio-status aria-live="polite">LOADING</span>
                     <span>LEFT WAY MEDIA DESK</span>
                   </div>
                 </section>
@@ -108,6 +173,174 @@ function formatDate(date: Date) {
     </div>
   </section>
 </Layout>
+
+<script>
+  function formatAudioTime(seconds: number) {
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      return "0:00";
+    }
+
+    const wholeSeconds = Math.floor(seconds);
+    const minutes = Math.floor(wholeSeconds / 60);
+    const remainingSeconds = String(wholeSeconds % 60).padStart(2, "0");
+    return `${minutes}:${remainingSeconds}`;
+  }
+
+  for (const player of document.querySelectorAll<HTMLElement>("[data-audio-player]")) {
+    const audio = player.querySelector<HTMLAudioElement>("audio");
+    const title = player.dataset.audioTitle;
+    const playButton = player.querySelector<HTMLButtonElement>("[data-audio-play]");
+    const playIcon = player.querySelector<HTMLElement>("[data-audio-play-icon]");
+    const currentTimeDisplay = player.querySelector<HTMLElement>("[data-audio-current]");
+    const durationDisplay = player.querySelector<HTMLElement>("[data-audio-duration]");
+    const seek = player.querySelector<HTMLInputElement>("[data-audio-seek]");
+    const volume = player.querySelector<HTMLInputElement>("[data-audio-volume]");
+    const status = player.querySelector<HTMLElement>("[data-audio-status]");
+    const indicator = player.querySelector<HTMLElement>("[data-audio-indicator]");
+    const skipButtons = player.querySelectorAll<HTMLButtonElement>("[data-audio-skip]");
+
+    if (
+      !audio ||
+      !title ||
+      !playButton ||
+      !playIcon ||
+      !currentTimeDisplay ||
+      !durationDisplay ||
+      !seek ||
+      !volume ||
+      !status ||
+      !indicator
+    ) {
+      throw new Error("Audio player markup is incomplete.");
+    }
+
+    function updateSeekDisplay(time = audio.currentTime) {
+      const duration = Number.isFinite(audio.duration) ? Math.max(audio.duration, 0) : 0;
+      const position = Math.max(0, Math.min(time, duration));
+
+      seek.max = String(duration);
+      seek.value = String(position);
+      seek.disabled = duration === 0;
+      currentTimeDisplay.textContent = formatAudioTime(position);
+      durationDisplay.textContent = formatAudioTime(duration);
+      seek.style.setProperty(
+        "--seek-progress",
+        `${duration > 0 ? (position / duration) * 100 : 0}%`,
+      );
+
+      for (const button of skipButtons) {
+        button.disabled = duration === 0;
+      }
+    }
+
+    function updatePlayState() {
+      const playing = !audio.paused && !audio.ended;
+      playIcon.textContent = playing ? "Ⅱ" : "▶";
+      playButton.setAttribute("aria-label", `${playing ? "Pause" : "Play"} ${title}`);
+      indicator.textContent = playing ? "Ⅱ" : "▶";
+      player.classList.toggle("is-playing", playing);
+    }
+
+    audio.addEventListener("loadedmetadata", () => {
+      updateSeekDisplay();
+      status.textContent = "READY";
+    });
+    audio.addEventListener("durationchange", () => updateSeekDisplay());
+    audio.addEventListener("timeupdate", () => updateSeekDisplay());
+    audio.addEventListener("play", () => {
+      updatePlayState();
+      status.textContent = "PLAYING";
+    });
+    audio.addEventListener("pause", () => {
+      updatePlayState();
+      status.textContent = audio.ended ? "ENDED" : "PAUSED";
+    });
+    audio.addEventListener("ended", () => {
+      updatePlayState();
+      status.textContent = "ENDED";
+    });
+    audio.addEventListener("seeking", () => {
+      status.textContent = "SEEKING";
+    });
+    audio.addEventListener("seeked", () => {
+      status.textContent = audio.paused ? "READY" : "PLAYING";
+    });
+    audio.addEventListener("error", () => {
+      status.textContent = audio.error
+        ? `PLAYBACK ERROR ${audio.error.code}`
+        : "PLAYBACK ERROR";
+      updatePlayState();
+    });
+    audio.addEventListener("volumechange", () => {
+      volume.value = String(audio.muted ? 0 : audio.volume);
+      volume.style.setProperty(
+        "--seek-progress",
+        `${(audio.muted ? 0 : audio.volume) * 100}%`,
+      );
+    });
+
+    playButton.addEventListener("click", async () => {
+      if (!audio.paused) {
+        audio.pause();
+        return;
+      }
+
+      try {
+        await audio.play();
+      } catch (error) {
+        status.textContent =
+          error instanceof Error ? `PLAYBACK ERROR: ${error.message}` : "PLAYBACK ERROR";
+      }
+    });
+
+    seek.addEventListener("input", () => {
+      const previewTime = Number(seek.value);
+      currentTimeDisplay.textContent = formatAudioTime(previewTime);
+      seek.style.setProperty(
+        "--seek-progress",
+        `${audio.duration > 0 ? (previewTime / audio.duration) * 100 : 0}%`,
+      );
+    });
+    seek.addEventListener("change", () => {
+      audio.currentTime = Number(seek.value);
+    });
+
+    for (const button of skipButtons) {
+      const skipSeconds = Number(button.dataset.audioSkip);
+      if (!Number.isFinite(skipSeconds)) {
+        throw new Error("Audio skip button has an invalid time.");
+      }
+
+      button.addEventListener("click", () => {
+        const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+        if (duration > 0) {
+          audio.currentTime = Math.max(
+            0,
+            Math.min(duration, audio.currentTime + skipSeconds),
+          );
+        }
+      });
+    }
+
+    volume.addEventListener("input", () => {
+      audio.volume = Number(volume.value);
+      audio.muted = audio.volume === 0;
+      volume.style.setProperty("--seek-progress", `${Number(volume.value) * 100}%`);
+    });
+
+    updateSeekDisplay();
+    updatePlayState();
+    volume.value = String(audio.muted ? 0 : audio.volume);
+    volume.style.setProperty(
+      "--seek-progress",
+      `${(audio.muted ? 0 : audio.volume) * 100}%`,
+    );
+    if (audio.readyState >= 1) {
+      status.textContent = "READY";
+    }
+    player.classList.add("custom-controls-ready");
+  }
+</script>
 
 <style>
   .journal-app {
@@ -414,6 +647,146 @@ function formatDate(date: Date) {
     color-scheme: light;
   }
 
+  .audio-window.custom-controls-ready .audio-source {
+    display: none;
+  }
+
+  .audio-controls {
+    display: none;
+    min-height: 38px;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+    padding: 4px;
+    border: 2px inset #64696f;
+    background: linear-gradient(#e5e6e7, #b8bbbe);
+  }
+
+  .audio-window.custom-controls-ready .audio-controls {
+    display: flex;
+  }
+
+  .audio-button {
+    display: inline-grid;
+    min-width: 32px;
+    height: 27px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 2px 5px;
+    border: 1px solid;
+    border-color: #fff #656a70 #656a70 #fff;
+    background: linear-gradient(#f2f3f3, #bfc2c4);
+    color: #17202b;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: inset 1px 1px #fff8, inset -1px -1px #85898e;
+  }
+
+  .audio-button:active {
+    border-color: #656a70 #fff #fff #656a70;
+    background: linear-gradient(#bfc2c4, #d9dbdc);
+    box-shadow: inset 1px 1px #777b80;
+  }
+
+  .audio-button:focus-visible,
+  .audio-seek:focus-visible,
+  .audio-volume:focus-visible {
+    outline: 2px solid #173f7e;
+    outline-offset: 2px;
+  }
+
+  .audio-button:disabled {
+    color: #7f858b;
+    cursor: not-allowed;
+  }
+
+  .audio-play {
+    min-width: 30px;
+    color: #143772;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+  }
+
+  .audio-seek-group {
+    display: grid;
+    min-width: 72px;
+    flex: 1;
+    grid-template-columns: 31px minmax(0, 1fr) 31px;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .audio-time {
+    color: #343a42;
+    font-family: "Courier New", monospace;
+    font-size: 9px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .audio-seek,
+  .audio-volume {
+    appearance: none;
+    height: 12px;
+    margin: 0;
+    border: 1px solid #73787e;
+    background: linear-gradient(
+      to right,
+      #244c86 0 var(--seek-progress, 0%),
+      #92979c var(--seek-progress, 0%) 100%
+    );
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  .audio-seek {
+    width: 100%;
+  }
+
+  .audio-seek:disabled {
+    cursor: wait;
+  }
+
+  .audio-seek::-webkit-slider-thumb,
+  .audio-volume::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 16px;
+    border: 1px solid #343a42;
+    background: linear-gradient(90deg, #f3f4f4, #aeb2b6);
+    box-shadow: inset 1px 1px #fff;
+  }
+
+  .audio-seek::-moz-range-thumb,
+  .audio-volume::-moz-range-thumb {
+    width: 10px;
+    height: 14px;
+    border: 1px solid #343a42;
+    border-radius: 0;
+    background: linear-gradient(90deg, #f3f4f4, #aeb2b6);
+    box-shadow: inset 1px 1px #fff;
+  }
+
+  .audio-volume-control {
+    display: flex;
+    width: 75px;
+    flex: 0 0 75px;
+    align-items: center;
+    gap: 4px;
+    color: #41474e;
+    font-family: "Courier New", monospace;
+    font-size: 8px;
+    font-weight: 700;
+  }
+
+  .audio-volume {
+    width: 100%;
+    height: 10px;
+    --seek-progress: 100%;
+  }
+
   .audio-window audio::-webkit-media-controls-panel {
     background: linear-gradient(#e5e6e7, #b8bbbe);
   }
@@ -479,6 +852,33 @@ function formatDate(date: Date) {
     }
 
     .audio-status {
+      font-size: 7px;
+    }
+
+    .audio-controls {
+      gap: 3px;
+      padding: 3px;
+    }
+
+    .audio-button {
+      min-width: 28px;
+      padding-inline: 3px;
+    }
+
+    .audio-play {
+      min-width: 27px;
+    }
+
+    .audio-seek-group {
+      min-width: 65px;
+      grid-template-columns: 28px minmax(0, 1fr) 28px;
+      gap: 3px;
+    }
+
+    .audio-volume-control {
+      width: 56px;
+      flex-basis: 56px;
+      gap: 2px;
       font-size: 7px;
     }
   }
