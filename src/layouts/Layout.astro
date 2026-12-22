@@ -57,6 +57,9 @@ const currentPath = Astro.url.pathname;
           <span class="status-ready"><span class="ready-lamp"></span> READY</span>
           <span class="status-path">LEFT WAY MEDIA DESK <span aria-hidden="true">/</span> 2002</span>
         </footer>
+        <p class="copyright-notice">
+          © 2026 Left Way. All rights reserved.
+        </p>
       </div>
     </div>
   </body>
@@ -288,6 +291,15 @@ const currentPath = Astro.url.pathname;
     color: #60666d;
   }
 
+  .copyright-notice {
+    max-width: 760px;
+    margin: 8px auto 2px;
+    color: #50575f;
+    font-size: 9px;
+    line-height: 1.45;
+    text-align: center;
+  }
+
   @media (max-width: 560px) {
     .desktop {
       padding: 5px;
@@ -329,6 +341,10 @@ const currentPath = Astro.url.pathname;
     }
 
     .app-statusbar {
+      font-size: 8px;
+    }
+
+    .copyright-notice {
       font-size: 8px;
     }
   }
