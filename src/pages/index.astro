@@ -160,6 +160,14 @@ function formatDate(date: Date) {
                   </div>
                   <div class="audio-status">
                     <span data-audio-status aria-live="polite">LOADING</span>
+                    <a
+                      class="audio-download"
+                      href={entry.data.audio}
+                      download
+                      aria-label={`Download ${entry.data.title}`}
+                    >
+                      DOWNLOAD
+                    </a>
                     <span>LEFT WAY MEDIA DESK</span>
                   </div>
                 </section>
@@ -800,6 +808,30 @@ function formatDate(date: Date) {
     font-family: "Courier New", monospace;
     font-size: 8px;
     font-weight: 700;
+  }
+
+  .audio-download {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 2px 5px;
+    border: 1px solid;
+    border-color: #fff #656a70 #656a70 #fff;
+    background: linear-gradient(#f2f3f3, #bfc2c4);
+    color: #183c79;
+    font-family: "Courier New", monospace;
+    font-size: 7px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .audio-download:hover {
+    background: linear-gradient(#fff, #d5d7d9);
+  }
+
+  .audio-download:focus-visible {
+    outline: 2px solid #173f7e;
+    outline-offset: 2px;
   }
 
   .empty-state {

@@ -4,7 +4,6 @@ interface Props {
 }
 
 const { title = "LEFT WAY" } = Astro.props;
-const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
@@ -14,7 +13,7 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="LEFT WAY multimedia journal and video archive."
+      content="LEFT WAY multimedia journal."
     />
     <meta name="theme-color" content="#183c79" />
     <title>{title} - LEFT WAY :: MEDIA DESK</title>
@@ -33,17 +32,9 @@ const currentPath = Astro.url.pathname;
         <div class="toolbar">
           <span class="toolbar-label">MEDIA DESK</span>
           <nav aria-label="Main navigation">
-            <a class="nav-link" href="/" aria-current={currentPath === "/" ? "page" : undefined}>
+            <a class="nav-link" href="/" aria-current="page">
               <span class="nav-icon journal-icon" aria-hidden="true">J</span>
               JOURNAL
-            </a>
-            <a
-              class="nav-link"
-              href="/archive"
-              aria-current={currentPath === "/archive" ? "page" : undefined}
-            >
-              <span class="nav-icon video-icon" aria-hidden="true">▶</span>
-              VIDEO ARCHIVE
             </a>
           </nav>
           <span class="toolbar-system">LOCAL LIBRARY</span>
@@ -239,12 +230,6 @@ const currentPath = Astro.url.pathname;
     font-family: "Courier New", monospace;
     font-size: 10px;
     line-height: 1;
-  }
-
-  .video-icon {
-    color: #a12621;
-    font-family: Arial, sans-serif;
-    font-size: 8px;
   }
 
   .application-content {

@@ -4,9 +4,9 @@ import worker from "../src/worker.ts";
 
 const audioBytes = new Uint8Array([10, 20, 30, 40, 50, 60]);
 
-function createEnv({ includeContentLength = true } = {}) {
+function createEnv({ includeContentLength = true, contentType = "audio/mpeg" } = {}) {
   const headers = {
-    "Content-Type": "audio/mpeg",
+    "Content-Type": contentType,
     ETag: '"audio-v1"',
     "Last-Modified": "Mon, 22 Dec 2026 08:00:00 GMT",
   };
@@ -59,7 +59,7 @@ test("infers asset length when the binding omits Content-Length", async () => {
   assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [30, 40, 50]);
 });
 
-test("returns 416 for ranges outside the audio asset", async () => {
+test("returns 416 for ranges outside a media asset", async () => {
   const request = new Request("https://example.com/audio/song.mp3", {
     headers: { Range: "bytes=6-" },
   });
@@ -91,11 +91,26 @@ test("adds Accept-Ranges to full audio responses", async () => {
   assert.equal(response.headers.get("Accept-Ranges"), "bytes");
 });
 
-test("does not apply byte ranges outside the audio directory", async () => {
+test("returns byte ranges for video assets too", async () => {
   const request = new Request("https://example.com/videos/clip.mp4", {
     headers: { Range: "bytes=1-3" },
   });
-  const response = await worker.fetch(request, createEnv());
+  const response = await worker.fetch(
+    request,
+    createEnv({ contentType: "video/mp4" }),
+  );
+
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("Content-Type"), "video/mp4");
+  assert.equal(response.headers.get("Content-Range"), "bytes 1-3/6");
+  assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [20, 30, 40]);
+});
+
+test("does not apply byte ranges outside media directories", async () => {
+  const nonMediaRequest = new Request("https://example.com/archive/clip.mp4", {
+    headers: { Range: "bytes=1-3" },
+  });
+  const response = await worker.fetch(nonMediaRequest, createEnv());
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Accept-Ranges"), null);

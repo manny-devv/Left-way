@@ -87,8 +87,10 @@ function errorResponse(message: string, status: number): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const isMediaAsset =
+      url.pathname.startsWith("/audio/") || url.pathname.startsWith("/videos/");
     if (
-      !url.pathname.startsWith("/audio/") ||
+      !isMediaAsset ||
       (request.method !== "GET" && request.method !== "HEAD")
     ) {
       return env.ASSETS.fetch(request);
@@ -125,10 +127,10 @@ export default {
         ? fullAsset?.byteLength ?? Number.NaN
         : Number(contentLength);
     if (!Number.isSafeInteger(total) || total < 0) {
-      return errorResponse("Audio asset has no valid Content-Length.", 502);
+      return errorResponse("Media asset has no valid Content-Length.", 502);
     }
     if (fullAsset && fullAsset.byteLength !== total) {
-      return errorResponse("Audio asset size does not match Content-Length.", 502);
+      return errorResponse("Media asset size does not match Content-Length.", 502);
     }
 
     const range = parseByteRange(rangeHeader, total);
@@ -154,7 +156,7 @@ export default {
     }
 
     if (!fullAsset) {
-      return errorResponse("Audio asset body is unavailable for range response.", 502);
+      return errorResponse("Media asset body is unavailable for range response.", 502);
     }
 
     return new Response(fullAsset.slice(range.start, range.end + 1), {
